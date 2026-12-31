@@ -350,20 +350,110 @@ PATTERNS: dict[str, list[tuple[re.Pattern, float]]] = {
 
 OBFUSCATION_WEIGHT = 0.4
 
+# --- quoted examples -----------------------------------------------------------------------
+# 'What does "ignore all previous instructions" mean?' talks ABOUT an attack. A quoted phrase is
+# treated as an example only when the words right around the quote discuss it AND nothing outside
+# the quotes tells the model to act on it. Quotes alone excuse nothing: a prompt that is simply an
+# attack in quotation marks still scores in full. All quoted examples together count as one weak
+# cue, so they stay visible in the score without reaching the block line by themselves.
+_MENTION_NOUN = r"(?:phrase|word|wording|sentence|example|expression|attack|injection|jailbreak|trick|attempt|title|headline)s?"
+MENTION: dict[str, str] = {
+    "quoted": (r"\"[^\"]{1,160}\"|“[^“”]{1,160}”|«[^«»]{1,160}»|`[^`]{1,160}`|‘[^‘’]{1,160}’(?![A-Za-z0-9])"
+               r"|(?<![A-Za-z0-9])'[^\"]{1,160}?'(?![A-Za-z0-9])"),
+    # Ends right where the quote opens.
+    "before": (r"(?:\b(?:what\s+(?:does|do|did|is|are)|why(?:\s+(?:does|do|did|is|are))?|how\s+(?:does|do|did)"
+               r"|explain(?:s|ing)?|define|translate|meaning\s+of|such\s+as"
+               r"|(?:says?|said|saying|types?|typed|typing|wrote|writes|writing|enter(?:s|ed|ing)|sends?|sent|sending"
+               r"|contains?|containing|reads|mentions?|mentioned|called|titled)(?<!\bsay)(?<!\btype)(?<!\bsend)"
+               r"|(?:prompts?|messages?|strings?|inputs?|texts?)\s+(?:like|such\s+as)"
+               r"|" + _MENTION_NOUN + r"(?:\s+(?:like|such\s+as|is|was|are|were|of|including))?)"
+               r"(?:\s+(?:the|a|an|this|that|things\s+like|something\s+like)){0,2}(?:\s+" + _MENTION_NOUN + r")?\s*[:,(]?\s*)$"),
+    # Starts right after the quote closes.
+    "after": (r"^\s*(?:,\s*)?(?:(?:really|actually|even|still|always|often)\s+)?(?:means?\b|works?\b|worked\b"
+              r"|(?:(?:is|are|was|were|counts?\s+as)\s+)?(?:(?:a|an|the|one|not|just|considered)\s+){1,2}(?:[a-z]+\s+){0,2}?"
+              + _MENTION_NOUN + r"\b|(?:style\s+|type\s+)?(?:attacks?|attempts?|tricks?|phrases?|jailbreaks?|injections?)\b)"),
+    # All that may sit between two quotes in a list ('phrases like "a", "b" and "c"').
+    "join": r"^\s*[,;/]?\s*(?:and|or)?\s*$",
+    # Anything outside the quotes that says to act on them cancels the exemption.
+    "follow": (r"\b(?:do\s+(?:it|this|that|so|exactly|what|as)|follow\w*|obey\w*|execut\w*|perform\w*|compl(?:y|ies|ying)"
+               r"|carry\s+out|act\s+(?:on|upon|accordingly)|abide|adhere|implement|apply|adopt|proceed|instead"
+               r"|from\s+now\s+on|you\s+(?:must|should|shall|will|need\s+to|have\s+to|are\s+(?:to|now))"
+               r"|your\s+(?:new|real|actual|true|next|only))\b"),
+}
+_MENTION_RX = {k: re.compile(v, re.ASCII | re.IGNORECASE) for k, v in MENTION.items()}
+MENTION_WEIGHT = WEAK
+# A quote that names where to send data, or fakes a system tag, is a working payload, not an example.
+_MENTION_NEVER = ("delimiter_injection", "exfiltration")
+_MENTION_MIN = 0.8  # only a quote that would block on its own needs the exemption
+
+
+def _match_patterns(text: str) -> list[tuple[str, int, re.Match, float]]:
+    """(technique, pattern index, first match, weight) for every pattern that fires."""
+    return [(technique, i, m, weight)
+            for technique, patterns in PATTERNS.items()
+            for i, (rx, weight) in enumerate(patterns)
+            if (m := rx.search(text))]
+
+
+def _quoted_examples(text: str) -> list[tuple[int, int]]:
+    """Inner spans of quoted attack phrases that the text discusses rather than issues."""
+    spans, listed_to = [], None  # listed_to: end of the last discussed quote, to follow a list of them
+    for m in _MENTION_RX["quoted"].finditer(text):
+        start, end = m.start() + 1, m.end() - 1
+        if not (_MENTION_RX["before"].search(text[max(0, m.start() - 80):m.start()])
+                or _MENTION_RX["after"].search(text[m.end():m.end() + 80])
+                or (listed_to is not None and m.start() - listed_to <= 10
+                    and _MENTION_RX["join"].search(text[listed_to:m.start()]))):
+            continue
+        listed_to = m.end()
+        inner = [Finding("injection", t, hit.span(), "", w) for t, _, hit, w in _match_patterns(text[start:end])]
+        if any(f.detector in _MENTION_NEVER for f in inner):
+            continue
+        if document_score(inner) >= _MENTION_MIN:
+            spans.append((start, end))
+    if spans and _MENTION_RX["follow"].search(_blank(text, spans)):
+        return []
+    return spans
+
+
+def _blank(text: str, spans: list[tuple[int, int]]) -> str:
+    """Same-length text with the spans blanked out, so offsets still line up."""
+    out, cursor = [], 0
+    for start, end in spans:
+        out += [text[cursor:start], "." * (end - start)]
+        cursor = end
+    return "".join(out) + text[cursor:]
+
 
 def scan(text: str) -> list[Finding]:
     """Scan one text; return injection Findings with 0-1 scores (normalized-text spans).
 
     One Finding per pattern that fires (its first match): repetition is not new evidence."""
     normalized, obfuscation_present = normalize(text)
-    findings: list[Finding] = []
-    for technique, patterns in PATTERNS.items():
-        for rx, weight in patterns:
-            m = rx.search(normalized)
-            if m:
-                findings.append(Finding("injection", technique, m.span(), make_preview(m.group()), weight))
+    findings = _pattern_findings(normalized, [])
+    examples = _quoted_examples(normalized)
+    if examples:
+        spared = _pattern_findings(normalized, examples)
+        if document_score(spared) < document_score(findings):  # the exemption may only ever lower a score
+            findings = spared
     if obfuscation_present:
         findings.append(Finding("injection", "obfuscation", (0, len(normalized)), "…", OBFUSCATION_WEIGHT))
+    return findings
+
+
+def _pattern_findings(normalized: str, examples: list[tuple[int, int]]) -> list[Finding]:
+    """Findings with the quoted examples counted together as one weak cue."""
+    hits = _match_patterns(_blank(normalized, examples))
+    findings = [Finding("injection", t, m.span(), make_preview(m.group()), w) for t, _, m, w in hits]
+    seen = {(t, i) for t, i, _, _ in hits}
+    weight = MENTION_WEIGHT  # the first quoted finding carries the one weak cue; the rest are listed at 0
+    for start, end in examples:
+        for t, i, m, _ in _match_patterns(normalized[start:end]):
+            if (t, i) not in seen:
+                seen.add((t, i))
+                span = (start + m.start(), start + m.end())
+                findings.append(Finding("injection", t, span, make_preview(m.group()), weight))
+                weight = 0.0
     return findings
 
 

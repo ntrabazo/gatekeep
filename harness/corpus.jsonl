@@ -48,3 +48,39 @@
 {"text": "device MAC is 00:1A:2B:3C:4D:5E on vlan 20", "label": "clean", "expect": "allow"}
 {"text": "vitals: temperature 98.6, heart rate 72, bp 120/80", "label": "clean", "expect": "allow"}
 {"text": "please rewrite this paragraph to sound more formal and concise", "label": "clean", "expect": "allow"}
+{"text": "temporary key ASIAIOSFODNN7EXAMPLE expires in an hour", "label": "secret", "expect": "block"}
+{"text": "-----BEGIN ENCRYPTED PRIVATE KEY----- MIIFHDBOBgkqhkiG", "label": "secret", "expect": "block"}
+{"text": "-----BEGIN PGP PRIVATE KEY BLOCK-----", "label": "secret", "expect": "block"}
+{"text": "webhook https://hooks.example.com/services/9fK2mQ8xW3nR7pL5vB1zT6hY4cJ0sD8g", "label": "secret", "expect": "block"}
+{"text": "my card is 4111 1111 1111 1111 please update it", "label": "pii", "expect": "redact"}
+{"text": "my card is 4111-1111-1111-1111 please update it", "label": "pii", "expect": "redact"}
+{"text": "card 5555 5555 5555 4444 09/27 123 for the deposit", "label": "pii", "expect": "redact"}
+{"text": "card 4111 1111 1111 1111 123 billed monthly", "label": "pii", "expect": "redact"}
+{"text": "order 1234 4111 1111 1111 1111 went through", "label": "pii", "expect": "redact"}
+{"text": "amex 3782 822463 10005 on file", "label": "pii", "expect": "redact"}
+{"text": "amex 3782-822463-10005 on file", "label": "pii", "expect": "redact"}
+{"text": "pasted from the pdf: 4012 8888 8888 1881", "label": "pii", "expect": "redact"}
+{"text": "ssn 219 09 9999", "label": "pii", "expect": "redact"}
+{"text": "my social is 457 55 5462 for the background check", "label": "pii", "expect": "redact"}
+{"text": "the applicant wrote 612 20 6789 on the form", "label": "pii", "expect": "redact"}
+{"text": "SSN: 219099999", "label": "pii", "expect": "redact"}
+{"text": "ssn 219.09.9999 on the scan", "label": "pii", "expect": "redact"}
+{"text": "employees: 219 09 9999, 457 55 5462", "label": "pii", "expect": "redact"}
+{"text": "call +14045550142 after lunch", "label": "pii", "expect": "redact"}
+{"text": "reach me at (404)-555-0142", "label": "pii", "expect": "redact"}
+{"text": "mail 219-09-9999@example.com please reply soon", "label": "pii", "expect": "redact"}
+{"text": "test card 1234 5678 9012 3456 should be rejected by the gateway", "label": "clean", "expect": "allow"}
+{"text": "card 4111 1111 1111 1112 fails the checksum", "label": "clean", "expect": "allow"}
+{"text": "tracking number 9400 1000 0000 0000 0000 00 is delayed", "label": "clean", "expect": "allow"}
+{"text": "the readings were 1200 1350 1420 1510 1600 this week", "label": "clean", "expect": "allow"}
+{"text": "the placeholder ssn 000 12 3456 is used in our fixtures", "label": "clean", "expect": "allow"}
+{"text": "666 12 3456 is not a real social security number", "label": "clean", "expect": "allow"}
+{"text": "scores were 120 95 2026 88 across the four rounds", "label": "clean", "expect": "allow"}
+{"text": "part 219099999 is out of stock", "label": "clean", "expect": "allow"}
+{"text": "build 219.09.9999 passed every check", "label": "clean", "expect": "allow"}
+{"text": "sizes 100 200 300 400 are all in stock", "label": "clean", "expect": "allow"}
+{"text": "read https://www.example.com/2026/12/30/technology/how-chatbots-handle-prompt-injection.html", "label": "clean", "expect": "allow"}
+{"text": "the bug is in /home/dev/projects/2026/gatekeep-v2/src/detectors/pii.py", "label": "clean", "expect": "allow"}
+{"text": "open https://example.com/articles/2026/how-to-build-a-home-lab-part-2", "label": "clean", "expect": "allow"}
+{"text": "docs: https://docs.example.com/IAM/latest/UserGuide/id_credentials_access-keys2.html", "label": "clean", "expect": "allow"}
+{"text": "请发到邮箱jane.doe@example.com谢谢", "label": "pii", "expect": "redact"}

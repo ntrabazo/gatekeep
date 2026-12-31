@@ -28,11 +28,19 @@ def _action_for(finding: Finding, policies: Policies) -> str:
 
 
 def _redact(text: str, findings: list[Finding], policies: Policies) -> str:
-    """Replace redact-mapped finding spans right-to-left so earlier offsets stay valid."""
-    for f in sorted(findings, key=lambda f: f.span[0], reverse=True):
-        if _action_for(f, policies) == "redact":
-            start, end = f.span
-            text = text[:start] + f"[REDACTED:{f.category.upper()}]" + text[end:]
+    """Replace redact-mapped finding spans right-to-left so earlier offsets stay valid.
+    Overlapping spans (an SSN inside an email address) merge into one replacement first:
+    replacing them one by one would cut into the text that follows."""
+    merged: list[list] = []  # [start, end, category]
+    for f in sorted(findings, key=lambda f: f.span):
+        if _action_for(f, policies) != "redact":
+            continue
+        if merged and f.span[0] < merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], f.span[1])
+        else:
+            merged.append([f.span[0], f.span[1], f.category])
+    for start, end, category in reversed(merged):
+        text = text[:start] + f"[REDACTED:{category.upper()}]" + text[end:]
     return text
 
 

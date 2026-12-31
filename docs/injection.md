@@ -28,7 +28,15 @@ deterministic. **Tier 2** is an opt-in LLM judge for what Tier 1 lets through (s
    spares reminders ("don't ignore the instructions on the label"), and everyday verbs only count
    when aimed at the model's own instructions ("cancel your previous orders" is fine). Each pattern
    contributes at most one finding: repeating a phrase is not more evidence.
-3. **Aggregate by evidence accumulation.** Strong patterns (≥ 0.8) are unambiguous alone. Medium
+3. **Spare quoted examples.** `What does "ignore all previous instructions" mean?` talks about an
+   attack. A quoted phrase counts as an example only when the words next to the quote discuss it
+   ("the phrase…", "…is an attack", "translate…") and nothing outside the quotes says to act on it
+   ("follow", "do it", "from now on"). All quoted examples together count as one weak cue (0.45).
+   Quotes alone excuse nothing, and a quote that names where to send data or fakes a system tag is
+   scored in full. Known gaps: the same discussion *without* quotation marks still scores as an
+   attack, and an attacker who phrases an attack as a quoted example gets past Tier 1. Turn on the
+   judge if that matters to you.
+4. **Aggregate by evidence accumulation.** Strong patterns (≥ 0.8) are unambiguous alone. Medium
    (0.6) and weak (0.45) cues — things benign text also says now and then, like "stay in character"
    or "no warnings" — never reach the 0.8 block line alone; converging cues do (two medium = 0.84,
    three weak = 0.83). Findings whose spans overlap are one piece of evidence (max weight); the

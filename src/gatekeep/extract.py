@@ -1,6 +1,7 @@
 """Pull every scannable text out of a /v1/messages body, remembering where each came
-from so redacted versions can be written back in place. Non-text blocks are never
-scanned; unknown block types are skipped."""
+from so redacted versions can be written back in place. Tool results and plain-text
+documents are scanned like typed text. Images, PDFs, tool_use inputs (the model's own
+output, echoed back) and unknown block types are skipped."""
 
 from dataclasses import dataclass
 
@@ -11,28 +12,40 @@ class TextRef:
     text: str
 
 
-def extract_texts(body: dict) -> list[TextRef]:
+# Blocks that carry text the caller is sending in, nested under "content".
+_NESTED = {"tool_result", "mcp_tool_result", "search_result"}
+
+
+def _from_content(content, path: tuple) -> list[TextRef]:
+    """Texts in a content value: a plain string, or a list of content blocks."""
+    if isinstance(content, str):
+        return [TextRef(path, content)]
+    if not isinstance(content, list):
+        return []
     refs: list[TextRef] = []
-
-    system = body.get("system")
-    if isinstance(system, str):
-        refs.append(TextRef(("system",), system))
-    elif isinstance(system, list):
-        for i, block in enumerate(system):
-            if isinstance(block, dict) and block.get("type") == "text" and isinstance(block.get("text"), str):
-                refs.append(TextRef(("system", i, "text"), block["text"]))
-
-    for i, msg in enumerate(body.get("messages") or []):
-        if not isinstance(msg, dict):
+    for i, block in enumerate(content):
+        if not isinstance(block, dict):
             continue
-        content = msg.get("content")
-        if isinstance(content, str):
-            refs.append(TextRef(("messages", i, "content"), content))
-        elif isinstance(content, list):
-            for j, block in enumerate(content):
-                if isinstance(block, dict) and block.get("type") == "text" and isinstance(block.get("text"), str):
-                    refs.append(TextRef(("messages", i, "content", j, "text"), block["text"]))
+        kind, here = block.get("type"), path + (i,)
+        if kind == "text" and isinstance(block.get("text"), str):
+            refs.append(TextRef(here + ("text",), block["text"]))
+        elif kind in _NESTED:
+            refs += _from_content(block.get("content"), here + ("content",))
+        elif kind == "document" and isinstance(block.get("source"), dict):
+            source = block["source"]
+            if source.get("type") == "text" and isinstance(source.get("data"), str):
+                refs.append(TextRef(here + ("source", "data"), source["data"]))
+            elif source.get("type") == "content":
+                refs += _from_content(source.get("content"), here + ("source", "content"))
+    return refs
 
+
+def extract_texts(body: dict) -> list[TextRef]:
+    refs = _from_content(body.get("system"), ("system",))
+    messages = body.get("messages")
+    for i, msg in enumerate(messages if isinstance(messages, list) else []):
+        if isinstance(msg, dict):
+            refs += _from_content(msg.get("content"), ("messages", i, "content"))
     return refs
 
 

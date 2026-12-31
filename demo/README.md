@@ -25,7 +25,7 @@ The page does not approximate the engine, it ports it:
   preview, audit CSVs, and SHA-256 — using a golden dump produced by the Python engine.
 
 ```bash
-node demo/parity.test.js               # exit 0 = JS port matches Python on all 209 entries
+node demo/parity.test.js               # exit 0 = JS port matches Python on all 260 entries
                                        # (+ 4,196 real benchmark texts when harness/data/ is cached)
 ```
 

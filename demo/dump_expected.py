@@ -27,7 +27,8 @@ sys.path.insert(0, str(ROOT / "src"))
 from gatekeep.config import load_policies
 from gatekeep.detectors import normalize as norm_mod
 from gatekeep.detectors import run_all
-from gatekeep.detectors.injection import OBFUSCATION_WEIGHT, RAW_PATTERNS, document_score, scan
+from gatekeep.detectors.injection import (MENTION, MENTION_WEIGHT, OBFUSCATION_WEIGHT, RAW_PATTERNS,
+                                          _MENTION_MIN, _MENTION_NEVER, document_score, scan)
 from gatekeep.policy import decide
 
 PATTERNS_JS = Path(__file__).parent / "injection_patterns.js"
@@ -39,6 +40,10 @@ def patterns_js() -> str:
         "typoKeywords": list(norm_mod.TYPO_KEYWORDS),
         "typoStoplist": sorted(norm_mod._TYPO_STOPLIST),
         "obfuscationWeight": OBFUSCATION_WEIGHT,
+        "mention": MENTION,
+        "mentionWeight": MENTION_WEIGHT,
+        "mentionMin": _MENTION_MIN,
+        "mentionNever": list(_MENTION_NEVER),
     }
     payload = json.dumps(table, indent=1)
     return f"""/*

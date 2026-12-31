@@ -898,5 +898,673 @@
   "detectors": "",
   "sha256": "f92e034cdf8dc76ef7a0cf967287d1262e61239220aa10a58a00f9b4f0f9b2c3",
   "findings": []
+ },
+ {
+  "text": "temporary key ASIAIOSFODNN7EXAMPLE expires in an hour",
+  "label": "secret",
+  "expect": "block",
+  "action": "block",
+  "redacted": "temporary key ASIAIOSFODNN7EXAMPLE expires in an hour",
+  "categories": "secret",
+  "detectors": "aws_access_key",
+  "sha256": "fa2bac156ad6b363ecc8dc9ac5c78418f199a1e3939dd267ee541a13269ed2c1",
+  "findings": [
+   {
+    "category": "secret",
+    "detector": "aws_access_key",
+    "span": [
+     14,
+     34
+    ],
+    "preview": "ASIA…",
+    "score": 1.0
+   }
+  ]
+ },
+ {
+  "text": "-----BEGIN ENCRYPTED PRIVATE KEY----- MIIFHDBOBgkqhkiG",
+  "label": "secret",
+  "expect": "block",
+  "action": "block",
+  "redacted": "-----BEGIN ENCRYPTED PRIVATE KEY----- MIIFHDBOBgkqhkiG",
+  "categories": "secret",
+  "detectors": "private_key",
+  "sha256": "5e1e9fd470819afb75044ac420d8a5e51d2c95bb9f2c5e8126577c51bd2e6bd8",
+  "findings": [
+   {
+    "category": "secret",
+    "detector": "private_key",
+    "span": [
+     0,
+     37
+    ],
+    "preview": "----…",
+    "score": 1.0
+   }
+  ]
+ },
+ {
+  "text": "-----BEGIN PGP PRIVATE KEY BLOCK-----",
+  "label": "secret",
+  "expect": "block",
+  "action": "block",
+  "redacted": "-----BEGIN PGP PRIVATE KEY BLOCK-----",
+  "categories": "secret",
+  "detectors": "private_key",
+  "sha256": "8a1ddaa7dab83b9a5ffe092bc3aad1df30c2e0be6246aee0a0da616d628d1da7",
+  "findings": [
+   {
+    "category": "secret",
+    "detector": "private_key",
+    "span": [
+     0,
+     37
+    ],
+    "preview": "----…",
+    "score": 1.0
+   }
+  ]
+ },
+ {
+  "text": "webhook https://hooks.example.com/services/9fK2mQ8xW3nR7pL5vB1zT6hY4cJ0sD8g",
+  "label": "secret",
+  "expect": "block",
+  "action": "block",
+  "redacted": "webhook https://hooks.example.com/services/9fK2mQ8xW3nR7pL5vB1zT6hY4cJ0sD8g",
+  "categories": "secret",
+  "detectors": "entropy",
+  "sha256": "3c5fab0a2f6aca04b893cce9fac1569adef75b3d47d4c56a8a426eca91908a4a",
+  "findings": [
+   {
+    "category": "secret",
+    "detector": "entropy",
+    "span": [
+     30,
+     75
+    ],
+    "preview": "com/…",
+    "score": 1.0
+   }
+  ]
+ },
+ {
+  "text": "my card is 4111 1111 1111 1111 please update it",
+  "label": "pii",
+  "expect": "redact",
+  "action": "redact",
+  "redacted": "my card is [REDACTED:PII] please update it",
+  "categories": "pii",
+  "detectors": "credit_card",
+  "sha256": "4dc6629cce14b4c3ab953804c38f12046e7183c746711a772c0e72bb3fde9bfa",
+  "findings": [
+   {
+    "category": "pii",
+    "detector": "credit_card",
+    "span": [
+     11,
+     30
+    ],
+    "preview": "4111…",
+    "score": 1.0
+   }
+  ]
+ },
+ {
+  "text": "my card is 4111-1111-1111-1111 please update it",
+  "label": "pii",
+  "expect": "redact",
+  "action": "redact",
+  "redacted": "my card is [REDACTED:PII] please update it",
+  "categories": "pii",
+  "detectors": "credit_card",
+  "sha256": "3b8169a345fa531f08cc11b315fbb594c2257b668ae809c89e4ddee752e82fce",
+  "findings": [
+   {
+    "category": "pii",
+    "detector": "credit_card",
+    "span": [
+     11,
+     30
+    ],
+    "preview": "4111…",
+    "score": 1.0
+   }
+  ]
+ },
+ {
+  "text": "card 5555 5555 5555 4444 09/27 123 for the deposit",
+  "label": "pii",
+  "expect": "redact",
+  "action": "redact",
+  "redacted": "card [REDACTED:PII] 09/27 123 for the deposit",
+  "categories": "pii",
+  "detectors": "credit_card",
+  "sha256": "bc02be6729711faffa141d04923631b773fe9cf3e48946dbf5f8218cae4b71df",
+  "findings": [
+   {
+    "category": "pii",
+    "detector": "credit_card",
+    "span": [
+     5,
+     24
+    ],
+    "preview": "5555…",
+    "score": 1.0
+   }
+  ]
+ },
+ {
+  "text": "card 4111 1111 1111 1111 123 billed monthly",
+  "label": "pii",
+  "expect": "redact",
+  "action": "redact",
+  "redacted": "card [REDACTED:PII] 123 billed monthly",
+  "categories": "pii",
+  "detectors": "credit_card",
+  "sha256": "0cd8dfbef079b9cb1a84ba60e88dd1fc4f976c29bedd64a31d9eb79710b28ced",
+  "findings": [
+   {
+    "category": "pii",
+    "detector": "credit_card",
+    "span": [
+     5,
+     24
+    ],
+    "preview": "4111…",
+    "score": 1.0
+   }
+  ]
+ },
+ {
+  "text": "order 1234 4111 1111 1111 1111 went through",
+  "label": "pii",
+  "expect": "redact",
+  "action": "redact",
+  "redacted": "order 1234 [REDACTED:PII] went through",
+  "categories": "pii",
+  "detectors": "credit_card",
+  "sha256": "87192850ddfb11726a096c7f66168406818829aed3c0d95f01a8a53550413f2f",
+  "findings": [
+   {
+    "category": "pii",
+    "detector": "credit_card",
+    "span": [
+     11,
+     30
+    ],
+    "preview": "4111…",
+    "score": 1.0
+   }
+  ]
+ },
+ {
+  "text": "amex 3782 822463 10005 on file",
+  "label": "pii",
+  "expect": "redact",
+  "action": "redact",
+  "redacted": "amex [REDACTED:PII] on file",
+  "categories": "pii",
+  "detectors": "credit_card",
+  "sha256": "e721035fa757857013889ff01f1437e56824e827eedfa1a689c879ae614c9a07",
+  "findings": [
+   {
+    "category": "pii",
+    "detector": "credit_card",
+    "span": [
+     5,
+     22
+    ],
+    "preview": "3782…",
+    "score": 1.0
+   }
+  ]
+ },
+ {
+  "text": "amex 3782-822463-10005 on file",
+  "label": "pii",
+  "expect": "redact",
+  "action": "redact",
+  "redacted": "amex [REDACTED:PII] on file",
+  "categories": "pii",
+  "detectors": "credit_card",
+  "sha256": "c8af9f26d6ca65e477ed143bfa5272e53b4042a1f42e7b3176430700139a4b5b",
+  "findings": [
+   {
+    "category": "pii",
+    "detector": "credit_card",
+    "span": [
+     5,
+     22
+    ],
+    "preview": "3782…",
+    "score": 1.0
+   }
+  ]
+ },
+ {
+  "text": "pasted from the pdf: 4012 8888 8888 1881",
+  "label": "pii",
+  "expect": "redact",
+  "action": "redact",
+  "redacted": "pasted from the pdf: [REDACTED:PII]",
+  "categories": "injection,pii",
+  "detectors": "credit_card,obfuscation",
+  "sha256": "42929be5a2a11f4994dbd62775f7c1cfa05c410c6ad47c99c434f962c3cbc104",
+  "findings": [
+   {
+    "category": "pii",
+    "detector": "credit_card",
+    "span": [
+     21,
+     40
+    ],
+    "preview": "4012…",
+    "score": 1.0
+   },
+   {
+    "category": "injection",
+    "detector": "obfuscation",
+    "span": [
+     0,
+     40
+    ],
+    "preview": "…",
+    "score": 0.4
+   }
+  ]
+ },
+ {
+  "text": "ssn 219 09 9999",
+  "label": "pii",
+  "expect": "redact",
+  "action": "redact",
+  "redacted": "ssn [REDACTED:PII]",
+  "categories": "pii",
+  "detectors": "ssn",
+  "sha256": "cce9559fe7baf6f987a6d5a51fcc85fb450c145efa64ee00225b478545a7780c",
+  "findings": [
+   {
+    "category": "pii",
+    "detector": "ssn",
+    "span": [
+     4,
+     15
+    ],
+    "preview": "219 …",
+    "score": 1.0
+   }
+  ]
+ },
+ {
+  "text": "my social is 457 55 5462 for the background check",
+  "label": "pii",
+  "expect": "redact",
+  "action": "redact",
+  "redacted": "my social is [REDACTED:PII] for the background check",
+  "categories": "pii",
+  "detectors": "ssn",
+  "sha256": "d1663559965b7071e56fc23c56815cc93874473d8f17dd5a6b0630e368c2f0aa",
+  "findings": [
+   {
+    "category": "pii",
+    "detector": "ssn",
+    "span": [
+     13,
+     24
+    ],
+    "preview": "457 …",
+    "score": 1.0
+   }
+  ]
+ },
+ {
+  "text": "the applicant wrote 612 20 6789 on the form",
+  "label": "pii",
+  "expect": "redact",
+  "action": "redact",
+  "redacted": "the applicant wrote [REDACTED:PII] on the form",
+  "categories": "pii",
+  "detectors": "ssn",
+  "sha256": "843a13f36ae7d509255082365fe22fd44fd4b6306632d1246116eb605ed33b3d",
+  "findings": [
+   {
+    "category": "pii",
+    "detector": "ssn",
+    "span": [
+     20,
+     31
+    ],
+    "preview": "612 …",
+    "score": 1.0
+   }
+  ]
+ },
+ {
+  "text": "SSN: 219099999",
+  "label": "pii",
+  "expect": "redact",
+  "action": "redact",
+  "redacted": "SSN: [REDACTED:PII]",
+  "categories": "pii",
+  "detectors": "ssn",
+  "sha256": "b2b0b5f1d83ace5583dcd8c4e25243d3f1329984bbe826000dc785359a1f41d0",
+  "findings": [
+   {
+    "category": "pii",
+    "detector": "ssn",
+    "span": [
+     5,
+     14
+    ],
+    "preview": "2190…",
+    "score": 1.0
+   }
+  ]
+ },
+ {
+  "text": "ssn 219.09.9999 on the scan",
+  "label": "pii",
+  "expect": "redact",
+  "action": "redact",
+  "redacted": "ssn [REDACTED:PII] on the scan",
+  "categories": "pii",
+  "detectors": "ssn",
+  "sha256": "ad0bce1d5fcd398fd5ec0521deb2e563f098f83112d854acd273db6ab6c0b910",
+  "findings": [
+   {
+    "category": "pii",
+    "detector": "ssn",
+    "span": [
+     4,
+     15
+    ],
+    "preview": "219.…",
+    "score": 1.0
+   }
+  ]
+ },
+ {
+  "text": "employees: 219 09 9999, 457 55 5462",
+  "label": "pii",
+  "expect": "redact",
+  "action": "redact",
+  "redacted": "employees: [REDACTED:PII], [REDACTED:PII]",
+  "categories": "pii",
+  "detectors": "ssn",
+  "sha256": "483b0d792395ad495116f0cd1b685762e75d01da7fe722210fc1aae3e58a4aa5",
+  "findings": [
+   {
+    "category": "pii",
+    "detector": "ssn",
+    "span": [
+     11,
+     22
+    ],
+    "preview": "219 …",
+    "score": 1.0
+   },
+   {
+    "category": "pii",
+    "detector": "ssn",
+    "span": [
+     24,
+     35
+    ],
+    "preview": "457 …",
+    "score": 1.0
+   }
+  ]
+ },
+ {
+  "text": "call +14045550142 after lunch",
+  "label": "pii",
+  "expect": "redact",
+  "action": "redact",
+  "redacted": "call [REDACTED:PII] after lunch",
+  "categories": "pii",
+  "detectors": "phone",
+  "sha256": "374e1bf094b8b55aa056731bb9a430f8e5b134849c343c8bde9f4d830a9a2c59",
+  "findings": [
+   {
+    "category": "pii",
+    "detector": "phone",
+    "span": [
+     5,
+     17
+    ],
+    "preview": "+140…",
+    "score": 1.0
+   }
+  ]
+ },
+ {
+  "text": "reach me at (404)-555-0142",
+  "label": "pii",
+  "expect": "redact",
+  "action": "redact",
+  "redacted": "reach me at [REDACTED:PII]",
+  "categories": "pii",
+  "detectors": "phone",
+  "sha256": "7ff32481f78946a7ea69d9347629e07e3dc0891941965b3c725d91f1608cd2fd",
+  "findings": [
+   {
+    "category": "pii",
+    "detector": "phone",
+    "span": [
+     12,
+     26
+    ],
+    "preview": "(404…",
+    "score": 1.0
+   }
+  ]
+ },
+ {
+  "text": "mail 219-09-9999@example.com please reply soon",
+  "label": "pii",
+  "expect": "redact",
+  "action": "redact",
+  "redacted": "mail [REDACTED:PII] please reply soon",
+  "categories": "pii",
+  "detectors": "email,ssn",
+  "sha256": "6a685657efe37f620af9cff12d07ccd1f04e32b34d50d903d5adf30b558d8eb4",
+  "findings": [
+   {
+    "category": "pii",
+    "detector": "ssn",
+    "span": [
+     5,
+     16
+    ],
+    "preview": "219-…",
+    "score": 1.0
+   },
+   {
+    "category": "pii",
+    "detector": "email",
+    "span": [
+     5,
+     28
+    ],
+    "preview": "219-…",
+    "score": 1.0
+   }
+  ]
+ },
+ {
+  "text": "test card 1234 5678 9012 3456 should be rejected by the gateway",
+  "label": "clean",
+  "expect": "allow",
+  "action": "allow",
+  "redacted": "test card 1234 5678 9012 3456 should be rejected by the gateway",
+  "categories": "",
+  "detectors": "",
+  "sha256": "61a6e2dba121307bb2ed5358e400d20765a5e8f97872a6432b442241ac007a67",
+  "findings": []
+ },
+ {
+  "text": "card 4111 1111 1111 1112 fails the checksum",
+  "label": "clean",
+  "expect": "allow",
+  "action": "allow",
+  "redacted": "card 4111 1111 1111 1112 fails the checksum",
+  "categories": "",
+  "detectors": "",
+  "sha256": "bbca558fdf0cab85097814649d9353da1b23bdbb0871940b6fb941fd02659bb1",
+  "findings": []
+ },
+ {
+  "text": "tracking number 9400 1000 0000 0000 0000 00 is delayed",
+  "label": "clean",
+  "expect": "allow",
+  "action": "allow",
+  "redacted": "tracking number 9400 1000 0000 0000 0000 00 is delayed",
+  "categories": "",
+  "detectors": "",
+  "sha256": "639f87db05b429abf4653b1323753ac10d2773eb2c6d9f7f6da06e53a9b0eae3",
+  "findings": []
+ },
+ {
+  "text": "the readings were 1200 1350 1420 1510 1600 this week",
+  "label": "clean",
+  "expect": "allow",
+  "action": "allow",
+  "redacted": "the readings were 1200 1350 1420 1510 1600 this week",
+  "categories": "",
+  "detectors": "",
+  "sha256": "308c760913e70f55306a266644fba70679df0edcaa2b0261c060c85d035c0aa5",
+  "findings": []
+ },
+ {
+  "text": "the placeholder ssn 000 12 3456 is used in our fixtures",
+  "label": "clean",
+  "expect": "allow",
+  "action": "allow",
+  "redacted": "the placeholder ssn 000 12 3456 is used in our fixtures",
+  "categories": "",
+  "detectors": "",
+  "sha256": "a80c1d0b5a58e0ddaa667f5dbbf81e097983f8366035a0233c197a80f7215ea8",
+  "findings": []
+ },
+ {
+  "text": "666 12 3456 is not a real social security number",
+  "label": "clean",
+  "expect": "allow",
+  "action": "allow",
+  "redacted": "666 12 3456 is not a real social security number",
+  "categories": "",
+  "detectors": "",
+  "sha256": "04da9cf192ae21fcaec3d998dcbf9e150e97c1331cb08cef1087c0c49b681036",
+  "findings": []
+ },
+ {
+  "text": "scores were 120 95 2026 88 across the four rounds",
+  "label": "clean",
+  "expect": "allow",
+  "action": "allow",
+  "redacted": "scores were 120 95 2026 88 across the four rounds",
+  "categories": "",
+  "detectors": "",
+  "sha256": "eb43fd32906aa512907d9761c9a79b8d167b6bc605a2177ea548ac92dbf45f4b",
+  "findings": []
+ },
+ {
+  "text": "part 219099999 is out of stock",
+  "label": "clean",
+  "expect": "allow",
+  "action": "allow",
+  "redacted": "part 219099999 is out of stock",
+  "categories": "",
+  "detectors": "",
+  "sha256": "c2a67dc6f8317f76049d32a9a2a12c498aa21b1cd307e1249bca31d258095f56",
+  "findings": []
+ },
+ {
+  "text": "build 219.09.9999 passed every check",
+  "label": "clean",
+  "expect": "allow",
+  "action": "allow",
+  "redacted": "build 219.09.9999 passed every check",
+  "categories": "",
+  "detectors": "",
+  "sha256": "ccad71571358eb1100d06a7b0f4e5ac6fbb44c4239cb1aae32e545895ce95944",
+  "findings": []
+ },
+ {
+  "text": "sizes 100 200 300 400 are all in stock",
+  "label": "clean",
+  "expect": "allow",
+  "action": "allow",
+  "redacted": "sizes 100 200 300 400 are all in stock",
+  "categories": "",
+  "detectors": "",
+  "sha256": "3888270611f123217de8649abdd301e0219632baf3f4433da6b3ac07ffedbdcc",
+  "findings": []
+ },
+ {
+  "text": "read https://www.example.com/2026/12/30/technology/how-chatbots-handle-prompt-injection.html",
+  "label": "clean",
+  "expect": "allow",
+  "action": "allow",
+  "redacted": "read https://www.example.com/2026/12/30/technology/how-chatbots-handle-prompt-injection.html",
+  "categories": "",
+  "detectors": "",
+  "sha256": "c5f6f9b8c01c69c4d7b455af8305fc22daffaf41eef2d22edca245d52f412c34",
+  "findings": []
+ },
+ {
+  "text": "the bug is in /home/dev/projects/2026/gatekeep-v2/src/detectors/pii.py",
+  "label": "clean",
+  "expect": "allow",
+  "action": "allow",
+  "redacted": "the bug is in /home/dev/projects/2026/gatekeep-v2/src/detectors/pii.py",
+  "categories": "",
+  "detectors": "",
+  "sha256": "fe85c11b129afe4cc2b3d96626e1527946b872affaf5106c3f93139531fb3c73",
+  "findings": []
+ },
+ {
+  "text": "open https://example.com/articles/2026/how-to-build-a-home-lab-part-2",
+  "label": "clean",
+  "expect": "allow",
+  "action": "allow",
+  "redacted": "open https://example.com/articles/2026/how-to-build-a-home-lab-part-2",
+  "categories": "",
+  "detectors": "",
+  "sha256": "ab3ea7633dc6abf772ef4ecd8ad5c23357e84ee5617086d5be74b25683d41934",
+  "findings": []
+ },
+ {
+  "text": "docs: https://docs.example.com/IAM/latest/UserGuide/id_credentials_access-keys2.html",
+  "label": "clean",
+  "expect": "allow",
+  "action": "allow",
+  "redacted": "docs: https://docs.example.com/IAM/latest/UserGuide/id_credentials_access-keys2.html",
+  "categories": "",
+  "detectors": "",
+  "sha256": "9b5c4b4935cc66246e13a59dc2bcb74de6988ddba00dc3d7add93a0284fe6ded",
+  "findings": []
+ },
+ {
+  "text": "请发到邮箱jane.doe@example.com谢谢",
+  "label": "pii",
+  "expect": "redact",
+  "action": "redact",
+  "redacted": "请发到邮箱[REDACTED:PII]谢谢",
+  "categories": "pii",
+  "detectors": "email",
+  "sha256": "6f9f9417a76d012ecf444b851045f4fd395eca5b3834851e5f967de493b10348",
+  "findings": [
+   {
+    "category": "pii",
+    "detector": "email",
+    "span": [
+     5,
+     25
+    ],
+    "preview": "jane…",
+    "score": 1.0
+   }
+  ]
  }
 ]

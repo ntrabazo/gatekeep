@@ -24,10 +24,11 @@ Every `POST /v1/messages` runs through the same pipeline:
 
 1. **Extract** (`extract.py`) — pull every scannable text out of the request body: the
    `system` prompt and every `messages[].content`, whether it's a plain string or
-   Anthropic's structured content-block format. Non-text blocks are never scanned.
+   Anthropic's structured content-block format, including tool results and plain-text
+   documents. Images, PDFs and `tool_use` inputs are not scanned.
 2. **Detect** (`detectors/`) — run each text through the detectors (see below). Only the
    first 200,000 characters of any single text are scanned, as a guard against
-   pathological input.
+   pathological input. The rest is forwarded unscanned and the audit row says `scan_truncated`.
 3. **Decide** (`policy.py`) — map every finding to an action via `policies.yaml`. When a
    request produces multiple findings, the most severe action wins: **block > redact > allow**.
 4. **Act:**
@@ -51,7 +52,7 @@ Detection is hybrid by design — explainable rules first, ML only where rules c
 |---|---|---|
 | **Named regexes** (`secrets.py`) | AWS keys, GitHub/Slack tokens, PEM private-key headers, JWTs | One named pattern per credential format |
 | **Shannon entropy** (`secrets.py`) | Opaque high-randomness secrets no pattern knows | Flags mixed-charset tokens above an entropy threshold |
-| **PII validators** (`pii.py`) | SSN, credit card, email, US phone | Regex + real validation (SSA issuance rules for SSNs, Luhn checksum for cards) to cut false positives |
+| **PII validators** (`pii.py`) | SSN, credit card, email, US phone | Regex + real validation (SSA issuance rules for SSNs, Luhn checksum for cards) to cut false positives. Cards and SSNs match with spaces or dashes too; an SSN written without dashes needs a label ("ssn") or, if spaced, to stand alone |
 | **Presidio NER** (`presidio_layer.py`, optional) | Names, locations | Microsoft Presidio; off by default, lazy-imported only when enabled |
 
 Every threshold and rule lives in `policies.yaml`, never in code — see
