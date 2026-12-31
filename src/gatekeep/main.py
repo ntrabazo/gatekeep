@@ -140,7 +140,7 @@ async def messages(request: Request) -> Response:
                     decision.action = "block"
                     decision.matched_rules.append("injection:block")
 
-    prompt_sha256 = hashlib.sha256("".join(texts).encode()).hexdigest()
+    prompt_sha256 = hashlib.sha256("".join(texts).encode(errors="surrogatepass")).hexdigest()
     category_set = {f.category for fs in findings_per_text for f in fs}
     detector_names = sorted({f.detector for fs in findings_per_text for f in fs})
     if "judge" in decision.injection_categories:  # the judge can flag text Tier-1 had no findings on
@@ -151,6 +151,8 @@ async def messages(request: Request) -> Response:
         detector_names.append("scan_truncated")
     detectors_csv = ",".join(detector_names)
     model_requested = body.get("model")
+    if not isinstance(model_requested, str):  # malformed: upstream rejects it, the audit row must still write
+        model_requested = None
 
     injection_headers = {
         "X-Gatekeep-Injection-Score": f"{decision.injection_score:.3f}",
@@ -186,10 +188,11 @@ async def messages(request: Request) -> Response:
         body = apply_texts(body, refs, decision.redacted_texts)
 
     routed = route_model(body.get("model", ""), decision, POLICIES)
-    body["model"] = routed
+    if "model" in body or routed:  # never invent an empty model the caller did not send
+        body["model"] = routed
 
     upstream = await forwarder.forward(json.dumps(body).encode(), headers)
-    _log(decision.action, model_routed=routed, status_upstream=upstream.status_code)
+    _log(decision.action, model_routed=routed if isinstance(routed, str) else None, status_upstream=upstream.status_code)
     return _relay(upstream, extra_headers=injection_headers)
 
 

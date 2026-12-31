@@ -532,10 +532,10 @@
   <div id="selftest-panel" role="region" aria-label="Engine self-test results">
     <div id="selftest-detail"></div>
     <p class="note">
-      When this page loaded, it ran all 209 prompts from the project's two red-team test sets
-      through the same engine you are about to use. The first set has 50 secrets and
+      When this page loaded, it ran all 260 prompts from the project's two red-team test sets
+      through the same engine you are about to use. The first set has 86 secrets and
       personal-data cases, including traps that should not trip it, like Git hashes and
-      invalid card numbers. The second has 159 prompt-injection cases in nine languages,
+      invalid card numbers. The second has 174 prompt-injection cases in nine languages,
       including innocent sentences built to trip it, like "don't ignore the instructions on
       the label". The browser engine runs the exact pattern table the Python engine exports, and
       is checked against it, finding by finding, on every commit.
@@ -622,14 +622,14 @@
 
   <footer>
     <span>Gatekeep · MIT license · <a href="https://github.com/ntrabazo/gatekeep" target="_blank" rel="noopener">github.com/ntrabazo/gatekeep</a></span>
-    <span>The same detection engine as the Python proxy, ported to JavaScript and parity-tested on 209 test prompts and 4,196 public benchmark texts.</span>
+    <span>The same detection engine as the Python proxy, ported to JavaScript and parity-tested on 260 test prompts.</span>
   </footer>
 </div>
 
-<script src="injection_patterns.js?v=20261008"></script>
-<script src="gatekeep.js?v=20261008"></script>
-<script src="corpus.js?v=20261008"></script>
-<script src="injection_corpus.js?v=20261008"></script>
+<script src="injection_patterns.js?v=20261231"></script>
+<script src="gatekeep.js?v=20261231"></script>
+<script src="corpus.js?v=20261231"></script>
+<script src="injection_corpus.js?v=20261231"></script>
 <script src="eval_results.js?v=20261008"></script>
 <script>
 (function () {

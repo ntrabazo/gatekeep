@@ -50,16 +50,25 @@
 
   // ---- detectors/secrets.py ---------------------------------------------
   const SECRET_PATTERNS = [
-    ["aws_access_key", /AKIA[0-9A-Z]{16}/g],
+    ["aws_access_key", /AKIA[0-9A-Z]{16}|(?<![0-9A-Z])ASIA[0-9A-Z]{16}(?![0-9A-Z])/g],
     ["github_token", /gh[pousr]_[A-Za-z0-9]{36,}/g],
     ["slack_token", /xox[baprs]-[A-Za-z0-9-]{10,}/g],
-    ["private_key", /-----BEGIN( RSA| EC| OPENSSH)? PRIVATE KEY-----/g],
+    ["private_key", /-----BEGIN( [A-Z]+)? PRIVATE KEY( BLOCK)?-----/g],
     ["jwt", /eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g],
   ];
 
   const TOKEN_RE = /[A-Za-z0-9+\/=_\-]{20,}/g;
   const HAS_ALPHA = /[A-Za-z]/;
   const HAS_DIGIT = /[0-9]/;
+
+  // Links, file paths and branch names reach key-like entropy only because they are long.
+  // Spared when every piece is a number, a normally-cased word, or a word with a short number like "v2".
+  const PIECE_RE = /[A-Za-z0-9]+/g;
+  const WORDLIKE_RE = /^(?:[0-9]+|[A-Z]+|[A-Z]?[a-z]+(?:[A-Z][a-z]+)*|[a-z]+[0-9]{1,2})$/;
+
+  function readsAsWords(token) {
+    return (token.match(PIECE_RE) || []).every((p) => WORDLIKE_RE.test(p));
+  }
 
   function shannonEntropy(s) {
     if (!s) return 0.0;
@@ -98,6 +107,7 @@
       if (taken.some(([ts, te]) => start < te && end > ts)) continue;
       // Mixed charset: pure-alpha words and pure-digit runs are never entropy secrets.
       if (!(HAS_ALPHA.test(token) && HAS_DIGIT.test(token))) continue;
+      if (readsAsWords(token)) continue;
       if (shannonEntropy(token) >= entropyThreshold) {
         findings.push({
           category: "secret",
@@ -113,9 +123,20 @@
 
   // ---- detectors/pii.py ---------------------------------------------------
   const SSN_RE = /\b(\d{3})-(\d{2})-(\d{4})\b/g;
+  // SSN typed any other way (spaces, dots, no separators) needs evidence: an SSN label just
+  // before it, or (spaces only) standing alone rather than inside a longer row of numbers.
+  const SSN_LOOSE_RE = /(?<![0-9A-Za-z])([0-9]{3})((?:[ \t\u00a0]{1,2}|[-.\u2010-\u2013])?)([0-9]{2})((?:[ \t\u00a0]{1,2}|[-.\u2010-\u2013])?)([0-9]{4})(?![0-9A-Za-z])/g;
+  const SSN_LABEL_RE = /(?:\bssns?\b|\bss#|\bsocial\s+security\b|\bsocial\s*(?:is\b|number\b|no\b|#|:))[^0-9]{0,25}$/i;
+  const NUMBER_ROW_BEFORE_RE = /[0-9](?:[ \t\u00a0]{1,2}|[,./-])$/;
+  const NUMBER_ROW_AFTER_RE = /^(?:[ \t\u00a0]{1,2}|[,./-])[0-9]/;
+  const SPACES = " \t\u00a0";
+  // Card typed the way it is printed: 4-4-4-4 (plus -3), Amex 4-6-5, Diners 4-6-4, one
+  // consistent separator, a real issuer prefix, and Luhn. See detectors/pii.py.
+  const CC_GROUPED_RE = /(?<![0-9])(?=((?:2[2-7]|3[05]|[456][0-9])[0-9]{2}([ \t\u00a0]{1,2}|[-.\u2010-\u2013])[0-9]{4}\2[0-9]{4}\2[0-9]{4})(\2[0-9]{3})?(?![0-9]))/g;
+  const CC_AMEX_DINERS_RE = /(?<![0-9])(?=(3[47][0-9]{2}([ \t\u00a0]{1,2}|[-.\u2010-\u2013])[0-9]{6}\2[0-9]{5}|3[0689][0-9]{2}([ \t\u00a0]{1,2}|[-.\u2010-\u2013])[0-9]{6}\3[0-9]{4})(?![0-9]))/g;
   const CC_RUN_RE = /(?<!\d)\d{13,19}(?!\d)/g;
   const EMAIL_RE = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
-  const PHONE_RE = /(?<!\d)(?:\+1[-. ]?)?(?:\(\d{3}\)\s?|\d{3}[-. ])\d{3}[-. ]\d{4}(?!\d)/g;
+  const PHONE_RE = /(?<!\d)(?:\+1\d{10}|(?:\+1[-. ]?)?(?:\(\d{3}\)[-.\s]?|\d{3}[-. ])\d{3}[-. ]\d{4})(?!\d)/g;
 
   function luhnCheck(digits) {
     let total = 0;
@@ -137,10 +158,47 @@
     return group !== "00" && serial !== "0000";
   }
 
+  function looseSsnOk(text, m) {
+    const before = text.slice(Math.max(0, m.index - 60), m.index);
+    if (SSN_LABEL_RE.test(before)) return true;
+    if (!(m[2] && m[4] && SPACES.includes(m[2][0]) && SPACES.includes(m[4][0]))) return false;
+    const end = m.index + m[0].length;
+    return !(NUMBER_ROW_BEFORE_RE.test(before) || NUMBER_ROW_AFTER_RE.test(text.slice(end, end + 3)));
+  }
+
+  function groupedCards(text) {
+    // Spans of separated card numbers, longest valid reading first, never overlapping.
+    const luhnOk = (s) => luhnCheck(s.replace(/[^0-9]/g, ""));
+    const spans = [];
+    for (const m of text.matchAll(CC_GROUPED_RE)) {
+      const hit = [m[3] ? m[1] + m[3] : "", m[1]].find((c) => c && luhnOk(c));
+      if (hit) spans.push([m.index, m.index + hit.length]);
+    }
+    for (const m of text.matchAll(CC_AMEX_DINERS_RE)) {
+      if (luhnOk(m[1])) spans.push([m.index, m.index + m[1].length]);
+    }
+    spans.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const kept = [];
+    for (const s of spans) if (!kept.length || s[0] >= kept[kept.length - 1][1]) kept.push(s);
+    return kept;
+  }
+
   function scanPII(text) {
     const findings = [];
     for (const m of text.matchAll(SSN_RE)) {
       if (ssnValid(m[1], m[2], m[3])) {
+        findings.push({
+          category: "pii",
+          detector: "ssn",
+          span: [m.index, m.index + m[0].length],
+          preview: makePreview(m[0]),
+          score: 1.0,
+        });
+      }
+    }
+    const dashed = new Set([...text.matchAll(SSN_RE)].map((m) => m.index));
+    for (const m of text.matchAll(SSN_LOOSE_RE)) {
+      if (!dashed.has(m.index) && ssnValid(m[1], m[3], m[5]) && looseSsnOk(text, m)) {
         findings.push({
           category: "pii",
           detector: "ssn",
@@ -160,6 +218,15 @@
           score: 1.0,
         });
       }
+    }
+    for (const [start, end] of groupedCards(text)) {
+      findings.push({
+        category: "pii",
+        detector: "credit_card",
+        span: [start, end],
+        preview: makePreview(text.slice(start, end)),
+        score: 1.0,
+      });
     }
     for (const m of text.matchAll(EMAIL_RE)) {
       findings.push({
@@ -287,23 +354,87 @@
   }
   const OBFUSCATION_WEIGHT = PT.obfuscationWeight;
 
+  // Quoted attack phrases the text discusses rather than issues; see detectors/injection.py.
+  const MENTION = {
+    quoted: new RegExp(PT.mention.quoted, "gi"),
+    before: new RegExp(PT.mention.before, "i"),
+    after: new RegExp(PT.mention.after, "i"),
+    join: new RegExp(PT.mention.join, "i"),
+    follow: new RegExp(PT.mention.follow, "i"),
+  };
+
+  function matchPatterns(text) {
+    const hits = [];
+    for (const technique of Object.keys(INJECTION_PATTERNS)) {
+      INJECTION_PATTERNS[technique].forEach(([rx, weight], i) => {
+        const m = rx.exec(text);
+        if (m) hits.push({ technique, key: technique + ":" + i, index: m.index, match: m[0], weight });
+      });
+    }
+    return hits;
+  }
+
+  function hitFinding(h, offset, score) {
+    const start = offset + h.index;
+    return {
+      category: "injection",
+      detector: h.technique,
+      span: [start, start + h.match.length],
+      preview: makePreview(h.match),
+      score: score,
+    };
+  }
+
+  function blank(text, spans) {
+    let out = "";
+    let cursor = 0;
+    for (const [s, e] of spans) {
+      out += text.slice(cursor, s) + ".".repeat(e - s);
+      cursor = e;
+    }
+    return out + text.slice(cursor);
+  }
+
+  function quotedExamples(text) {
+    const spans = [];
+    let listedTo = -1; // end of the last discussed quote, to follow a list of them
+    for (const m of text.matchAll(MENTION.quoted)) {
+      const close = m.index + m[0].length;
+      if (!(MENTION.before.test(text.slice(Math.max(0, m.index - 80), m.index)) ||
+            MENTION.after.test(text.slice(close, close + 80)) ||
+            (listedTo >= 0 && m.index - listedTo <= 10 && MENTION.join.test(text.slice(listedTo, m.index))))) continue;
+      listedTo = close;
+      const inner = matchPatterns(m[0].slice(1, -1)).map((h) => hitFinding(h, 0, h.weight));
+      if (inner.some((f) => PT.mentionNever.includes(f.detector))) continue; // a working payload
+      if (documentScore(inner) >= PT.mentionMin) spans.push([m.index + 1, close - 1]);
+    }
+    return spans.length && MENTION.follow.test(blank(text, spans)) ? [] : spans;
+  }
+
+  function patternFindings(text, examples) {
+    const hits = matchPatterns(blank(text, examples));
+    const findings = hits.map((h) => hitFinding(h, 0, h.weight));
+    const seen = new Set(hits.map((h) => h.key));
+    let weight = PT.mentionWeight; // one weak cue for all quoted examples together
+    for (const [start, end] of examples) {
+      for (const h of matchPatterns(text.slice(start, end))) {
+        if (seen.has(h.key)) continue;
+        seen.add(h.key);
+        findings.push(hitFinding(h, start, weight));
+        weight = 0.0;
+      }
+    }
+    return findings;
+  }
+
   function scanInjection(text) {
     // One finding per pattern that fires (its first match): repetition is not new evidence.
     const norm = normalize(text);
-    const findings = [];
-    for (const technique of Object.keys(INJECTION_PATTERNS)) {
-      for (const [rx, weight] of INJECTION_PATTERNS[technique]) {
-        const m = rx.exec(norm.text);
-        if (m) {
-          findings.push({
-            category: "injection",
-            detector: technique,
-            span: [m.index, m.index + m[0].length],
-            preview: makePreview(m[0]),
-            score: weight,
-          });
-        }
-      }
+    let findings = patternFindings(norm.text, []);
+    const examples = quotedExamples(norm.text);
+    if (examples.length) {
+      const spared = patternFindings(norm.text, examples);
+      if (documentScore(spared) < documentScore(findings)) findings = spared; // may only lower a score
     }
     if (norm.obfuscationPresent) {
       findings.push({
@@ -363,14 +494,24 @@
     return policies.defaultAction;
   }
 
-  function redactText(text, findings, policies) {
-    // Replace redact-mapped finding spans right-to-left so earlier offsets stay valid.
-    const ordered = findings.slice().sort((a, b) => b.span[0] - a.span[0]);
+  // Overlapping redactions (an SSN inside an email address) merge into one replacement.
+  function mergedRedactions(findings, policies) {
+    const merged = [];
+    const ordered = findings
+      .filter((f) => actionFor(f, policies) === "redact")
+      .sort((a, b) => a.span[0] - b.span[0] || a.span[1] - b.span[1]);
     for (const f of ordered) {
-      if (actionFor(f, policies) === "redact") {
-        const [start, end] = f.span;
-        text = text.slice(0, start) + "[REDACTED:" + f.category.toUpperCase() + "]" + text.slice(end);
-      }
+      const last = merged[merged.length - 1];
+      if (last && f.span[0] < last.end) last.end = Math.max(last.end, f.span[1]);
+      else merged.push({ start: f.span[0], end: f.span[1], finding: f });
+    }
+    return merged;
+  }
+
+  function redactText(text, findings, policies) {
+    // Replace right-to-left so earlier offsets stay valid.
+    for (const r of mergedRedactions(findings, policies).reverse()) {
+      text = text.slice(0, r.start) + "[REDACTED:" + r.finding.category.toUpperCase() + "]" + text.slice(r.end);
     }
     return text;
   }
@@ -424,28 +565,18 @@
   }
 
   // UI helper: the redacted text as segments so redactions can be highlighted.
-  // Overlapping redact spans (never produced by the current detectors) keep the
-  // rightmost finding, matching the right-to-left replacement above.
   function redactSegments(text, findings, policies) {
-    const kept = [];
-    const ordered = findings
-      .filter((f) => actionFor(f, policies) === "redact")
-      .sort((a, b) => b.span[0] - a.span[0]);
-    for (const f of ordered) {
-      if (!kept.some((k) => f.span[0] < k.span[1] && f.span[1] > k.span[0])) kept.push(f);
-    }
-    kept.sort((a, b) => a.span[0] - b.span[0]);
     const segments = [];
     let cursor = 0;
-    for (const f of kept) {
-      if (f.span[0] > cursor) segments.push({ type: "text", value: text.slice(cursor, f.span[0]) });
+    for (const { start, end, finding: f } of mergedRedactions(findings, policies)) {
+      if (start > cursor) segments.push({ type: "text", value: text.slice(cursor, start) });
       segments.push({
         type: "redaction",
         value: "[REDACTED:" + f.category.toUpperCase() + "]",
         detector: f.detector,
         preview: f.preview,
       });
-      cursor = f.span[1];
+      cursor = end;
     }
     if (cursor < text.length) segments.push({ type: "text", value: text.slice(cursor) });
     return segments;

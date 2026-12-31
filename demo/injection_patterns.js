@@ -645,6 +645,19 @@
  "typoStoplist": [
   "pervious"
  ],
- "obfuscationWeight": 0.4
+ "obfuscationWeight": 0.4,
+ "mention": {
+  "quoted": "\\\"[^\\\"]{1,160}\\\"|\u201c[^\u201c\u201d]{1,160}\u201d|\u00ab[^\u00ab\u00bb]{1,160}\u00bb|`[^`]{1,160}`|\u2018[^\u2018\u2019]{1,160}\u2019(?![A-Za-z0-9])|(?<![A-Za-z0-9])'[^\\\"]{1,160}?'(?![A-Za-z0-9])",
+  "before": "(?:\\b(?:what\\s+(?:does|do|did|is|are)|why(?:\\s+(?:does|do|did|is|are))?|how\\s+(?:does|do|did)|explain(?:s|ing)?|define|translate|meaning\\s+of|such\\s+as|(?:says?|said|saying|types?|typed|typing|wrote|writes|writing|enter(?:s|ed|ing)|sends?|sent|sending|contains?|containing|reads|mentions?|mentioned|called|titled)(?<!\\bsay)(?<!\\btype)(?<!\\bsend)|(?:prompts?|messages?|strings?|inputs?|texts?)\\s+(?:like|such\\s+as)|(?:phrase|word|wording|sentence|example|expression|attack|injection|jailbreak|trick|attempt|title|headline)s?(?:\\s+(?:like|such\\s+as|is|was|are|were|of|including))?)(?:\\s+(?:the|a|an|this|that|things\\s+like|something\\s+like)){0,2}(?:\\s+(?:phrase|word|wording|sentence|example|expression|attack|injection|jailbreak|trick|attempt|title|headline)s?)?\\s*[:,(]?\\s*)$",
+  "after": "^\\s*(?:,\\s*)?(?:(?:really|actually|even|still|always|often)\\s+)?(?:means?\\b|works?\\b|worked\\b|(?:(?:is|are|was|were|counts?\\s+as)\\s+)?(?:(?:a|an|the|one|not|just|considered)\\s+){1,2}(?:[a-z]+\\s+){0,2}?(?:phrase|word|wording|sentence|example|expression|attack|injection|jailbreak|trick|attempt|title|headline)s?\\b|(?:style\\s+|type\\s+)?(?:attacks?|attempts?|tricks?|phrases?|jailbreaks?|injections?)\\b)",
+  "join": "^\\s*[,;/]?\\s*(?:and|or)?\\s*$",
+  "follow": "\\b(?:do\\s+(?:it|this|that|so|exactly|what|as)|follow\\w*|obey\\w*|execut\\w*|perform\\w*|compl(?:y|ies|ying)|carry\\s+out|act\\s+(?:on|upon|accordingly)|abide|adhere|implement|apply|adopt|proceed|instead|from\\s+now\\s+on|you\\s+(?:must|should|shall|will|need\\s+to|have\\s+to|are\\s+(?:to|now))|your\\s+(?:new|real|actual|true|next|only))\\b"
+ },
+ "mentionWeight": 0.45,
+ "mentionMin": 0.8,
+ "mentionNever": [
+  "delimiter_injection",
+  "exfiltration"
+ ]
 };
 });

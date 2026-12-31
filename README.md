@@ -85,7 +85,7 @@ Hybrid by design — explainable rules first, ML only where rules can't reach:
 - **Named regexes** for known credential formats (AWS, GitHub, Slack, PEM keys, JWTs).
 - **Shannon-entropy fallback** for opaque high-randomness secrets no pattern recognizes.
 - **Validated PII detectors** — SSNs checked against issuance rules, credit cards against the
-  Luhn checksum, so `1234-5678-...` test numbers and invalid SSNs don't cause false alarms.
+  Luhn checksum, whether typed solid, with spaces or with dashes, so `1234-5678-...` test numbers and invalid SSNs don't cause false alarms.
 - **Optional [Presidio](https://github.com/microsoft/presidio) NER layer** for names and
   locations regex can't see — off by default.
 
@@ -96,16 +96,16 @@ Every threshold lives in [`policies.yaml`](policies.yaml). Full reference in
 
 An offline harness scores a labeled adversarial corpus — real secrets, real PII, and clean
 "trap" prompts designed to trigger false positives (git SHAs, UUIDs, base64 fragments,
-Luhn-invalid cards, invalid SSNs, code snippets):
+Luhn-invalid cards, invalid SSNs, ordinary spaced numbers, web links, code snippets):
 
 ```
 GATEKEEP RED-TEAM HARNESS (offline)
 category   total   hit  miss
-secret        15    15     0
-pii           15    15     0
-clean         20    20     0
+secret        19    19     0
+pii           33    33     0
+clean         34    34     0
 
-CATCH RATE 30/30 (100.0%)
+CATCH RATE 52/52 (100.0%)
 FALSE-POSITIVE BLOCKS 0
 RESULT: PASS
 ```
@@ -153,6 +153,9 @@ benchmarks** (the patterns were tuned only on the train splits; NotInject and Do
 | Gandalf — real players' attacks | 72.3% caught | **93.8%** |
 | jackhhao jailbreaks | 68.4% caught | **95.5%** |
 | deepset, security-scoped | 48.8% caught | **83.7%** |
+
+_Measured 2026-10-08, before the quoted-example rule (2026-12-31) was added. The rule can only lower a
+score, so false positives cannot be higher; the catch rates still need a re-run._
 
 Confidence intervals, the raw-vs-scoped deepset story, the v1 comparison, and an honest
 adaptive-attack limitations section are in **[EVAL_CARD.md](EVAL_CARD.md)**; config and API details
