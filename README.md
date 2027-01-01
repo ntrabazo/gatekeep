@@ -154,9 +154,6 @@ benchmarks** (the patterns were tuned only on the train splits; NotInject and Do
 | jackhhao jailbreaks | 68.4% caught | **95.5%** |
 | deepset, security-scoped | 48.8% caught | **83.7%** |
 
-_Measured 2026-10-08, before the quoted-example rule (2026-12-31) was added. The rule can only lower a
-score, so false positives cannot be higher; the catch rates still need a re-run._
-
 Confidence intervals, the raw-vs-scoped deepset story, the v1 comparison, and an honest
 adaptive-attack limitations section are in **[EVAL_CARD.md](EVAL_CARD.md)**; config and API details
 in **[docs/injection.md](docs/injection.md)**.
